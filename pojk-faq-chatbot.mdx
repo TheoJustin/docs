@@ -1,0 +1,356 @@
+---
+title: "POJK FAQ Chatbot"
+---
+
+## 1. Overview
+
+POJK FAQ Chatbot adalah layanan AI chatbot yang dirancang untuk membantu pengguna memahami regulasi, persyaratan, dan aturan yang berkaitan dengan BPR.
+
+Saat ini chatbot masih berada pada tahap awal pengembangan dan berjalan sebagai aplikasi terpisah. Ke depannya, chatbot ini direncanakan untuk dapat diintegrasikan ke dalam website Kairos Connect sebagai knowledge assistant bagi pengguna, calon pengguna, maupun pihak internal yang membutuhkan pemahaman awal terkait regulasi BPR.
+
+Tujuan utama chatbot ini adalah menyediakan akses informasi regulasi yang lebih mudah, cepat, dan interaktif, terutama untuk membantu BPR memahami persyaratan dan aturan yang perlu dipenuhi dalam proses operasional, pertumbuhan, dan pengembangan bisnis.
+
+---
+
+## 2. Business Objective
+
+Tujuan bisnis dari POJK FAQ Chatbot adalah:
+
+1. Membantu pengguna memahami regulasi POJK dan aturan terkait BPR.
+2. Mengurangi effort pencarian manual terhadap dokumen regulasi.
+3. Menyediakan knowledge assistant yang dapat menjawab pertanyaan umum terkait persyaratan BPR.
+4. Membantu BPR mendapatkan arahan awal terkait proses, kewajiban, dan regulasi yang relevan.
+5. Menjadi fondasi awal untuk knowledge base Kairos Connect.
+6. Mengukur potensi minat pengguna terhadap fitur AI knowledge assistant pada ekosistem Kairos Connect.
+
+---
+
+## 3. Current Product Status
+
+Saat ini POJK FAQ Chatbot masih berada pada tahap **early stage / prototype**.
+
+Aplikasi masih berjalan secara terpisah dari website utama Kairos Connect.
+
+Current access:
+
+```text
+http://76.13.196.105:3001/
+# future implementation on GCP rather than own VPS
+```
+
+Status saat ini:
+
+| Area | Status |
+| :-- | :-- |
+| Product Stage | Early stage / Prototype |
+| Deployment | Separate application |
+| Main Use Case | FAQ chatbot for POJK and BPR regulation |
+| Integration Status | Not yet integrated into Kairos Connect |
+| Model Approach | Local model |
+| Retrieval Method | RAG |
+| Vector Database | Pinecone |
+| Known Limitation | Response may be slow due to local model usage |
+
+---
+
+## 4. Business Problem
+
+Regulasi BPR dan persyaratan dari POJK dapat menjadi sulit dipahami, terutama bagi pengguna yang belum familiar dengan dokumen regulasi formal.
+
+Beberapa masalah yang ingin diselesaikan:
+
+1. Dokumen regulasi biasanya panjang dan sulit dicari secara manual.
+2. Pengguna perlu memahami aturan yang relevan tanpa membaca seluruh dokumen dari awal.
+3. Tim internal atau calon pengguna membutuhkan jawaban cepat terhadap pertanyaan umum.
+4. BPR membutuhkan guidance awal untuk memahami kewajiban, persyaratan, dan aturan yang berlaku.
+5. Knowledge terkait BPR masih tersebar di berbagai dokumen dan belum dikemas dalam bentuk interaktif.
+
+POJK FAQ Chatbot bertujuan menjadi titik awal untuk menyederhanakan akses terhadap informasi tersebut.
+
+---
+
+## 5. Target Users
+
+Target pengguna chatbot ini meliputi:
+
+| User | Need |
+| :-- | :-- |
+| BPR Owner / Management | Memahami aturan dan persyaratan terkait BPR |
+| BPR Operations Team | Mencari informasi operasional dan regulasi secara cepat |
+| Compliance / Risk Team | Melakukan pencarian awal terhadap ketentuan POJK |
+| Internal Kairos Connect Team | Menjawab pertanyaan umum terkait regulasi BPR |
+| Prospective Clients | Memahami dasar regulasi dan layanan yang relevan |
+| Product / Business Team | Melihat demand terhadap AI knowledge base |
+
+---
+
+## 6. High-Level User Journey
+
+Alur penggunaan chatbot secara sederhana:
+
+```text
+User membuka POJK FAQ Chatbot
+        ↓
+User memasukkan pertanyaan terkait POJK / BPR
+        ↓
+Sistem mencari informasi relevan dari knowledge base regulasi
+        ↓
+AI menghasilkan jawaban berdasarkan dokumen yang telah di-ingest
+        ↓
+User membaca jawaban dan menggunakan informasi sebagai referensi awal
+```
+
+Contoh pertanyaan:
+
+```text
+Apa saja persyaratan dasar untuk mendirikan BPR?
+```
+
+```text
+Apa kewajiban BPR terhadap pelaporan regulasi?
+```
+
+```text
+Apa aturan POJK yang relevan untuk operasional BPR?
+```
+
+```text
+Bagaimana ketentuan tata kelola untuk BPR?
+```
+
+---
+
+## 7. Knowledge Base Scope
+
+Knowledge base chatbot berisi dokumen dan informasi yang berkaitan dengan regulasi BPR.
+
+Dokumen yang dapat di-ingest meliputi:
+
+1. POJK terkait BPR.
+2. Ketentuan OJK mengenai kelembagaan BPR.
+3. Aturan terkait tata kelola BPR.
+4. Aturan terkait operasional BPR.
+5. Persyaratan dasar untuk memulai atau menjalankan BPR.
+6. Dokumen internal atau ringkasan aturan yang relevan.
+7. Materi pendukung untuk membantu BPR memahami proses regulasi.
+
+Tujuan knowledge base ini adalah membantu pengguna mendapatkan jawaban berbasis dokumen, bukan hanya jawaban generik dari model AI.
+
+---
+
+## 8. What the Chatbot Can Do
+
+POJK FAQ Chatbot dapat membantu:
+
+1. Menjawab pertanyaan umum terkait regulasi POJK dan BPR.
+2. Menjelaskan isi dokumen regulasi dalam bahasa yang lebih mudah dipahami.
+3. Membantu pengguna mencari bagian regulasi yang relevan.
+4. Memberikan ringkasan awal atas persyaratan atau kewajiban tertentu.
+5. Menjadi first-layer assistant sebelum pengguna melakukan konsultasi lebih lanjut.
+6. Membantu internal team menjawab pertanyaan regulasi dengan lebih cepat.
+
+---
+
+## 9. What the Chatbot Cannot Do
+
+Chatbot ini memiliki batasan dan tidak boleh diposisikan sebagai pengganti pihak legal, compliance, atau regulator.
+
+Chatbot tidak dapat:
+
+1. Memberikan keputusan hukum final.
+2. Menggantikan konsultasi resmi dengan OJK, legal, atau compliance expert.
+3. Menjamin interpretasi regulasi selalu lengkap.
+4. Menjawab pertanyaan di luar dokumen yang tersedia dalam knowledge base.
+5. Memberikan rekomendasi bisnis final tanpa validasi manusia.
+6. Menjamin jawaban selalu benar jika dokumen sumber belum lengkap atau belum diperbarui.
+
+Seluruh jawaban dari chatbot harus diperlakukan sebagai referensi awal dan perlu divalidasi kembali untuk kebutuhan formal atau keputusan bisnis penting.
+
+---
+
+## 10. Current Technical Approach
+
+Secara teknis, chatbot menggunakan pendekatan Retrieval-Augmented Generation atau RAG.
+
+RAG digunakan agar jawaban AI dapat mengambil konteks dari dokumen regulasi yang telah di-ingest, bukan hanya mengandalkan pengetahuan umum model.
+
+Current architecture:
+
+```text
+Regulation Documents
+        ↓
+Document Ingestion
+        ↓
+Text Processing / Chunking
+        ↓
+Embedding and Indexing
+        ↓
+Pinecone Vector Database
+        ↓
+User Question
+        ↓
+Relevant Context Retrieval
+        ↓
+Local AI Model Generates Answer
+        ↓
+Chatbot Response
+```
+
+Komponen utama:
+
+| Component | Description |
+| :-- | :-- |
+| Frontend Chatbot | Interface untuk user bertanya |
+| Ingestion Pipeline | Memasukkan dokumen POJK dan aturan BPR ke knowledge base |
+| RAG Engine | Mengambil konteks dokumen yang relevan |
+| Pinecone | Vector database untuk menyimpan dan mencari embedding |
+| Local Model | Model AI lokal untuk menghasilkan jawaban |
+| Application Server | Menjalankan chatbot dan menghubungkan semua komponen |
+
+---
+
+## 11. Current Limitation
+
+Karena chatbot masih berada pada tahap awal, terdapat beberapa keterbatasan.
+
+| Limitation | Explanation |
+| :-- | :-- |
+| Early stage product | Fitur dan knowledge base masih dalam proses pengembangan |
+| Separate deployment | Belum terintegrasi ke website Kairos Connect |
+| Local model performance | Response dapat terasa lambat karena menggunakan local model |
+| Knowledge coverage | Jawaban tergantung pada dokumen yang sudah di-ingest |
+| Regulatory accuracy | Perlu validasi manusia untuk interpretasi formal |
+| User experience | UI dan flow masih dapat ditingkatkan |
+
+Saat ini chatbot lebih cocok digunakan sebagai prototype untuk validasi use case, bukan sebagai final production regulatory assistant.
+
+---
+
+## 12. Future Direction
+
+Ke depannya, POJK FAQ Chatbot dapat dikembangkan menjadi bagian dari **Kairos Connect Knowledge Base**.
+
+Rencana pengembangan ke depan:
+
+1. Integrasi ke website Kairos Connect.
+2. Penambahan dokumen regulasi dan knowledge base internal.
+3. Peningkatan kecepatan response dengan model atau infrastructure yang lebih optimal.
+4. Penambahan source citation agar jawaban dapat ditelusuri ke dokumen asal.
+5. Penambahan kategori FAQ berdasarkan topik BPR.
+6. Penambahan admin panel untuk mengelola dokumen knowledge base.
+7. Penambahan analytics untuk melihat pertanyaan yang paling sering diajukan.
+8. Evaluasi minat pengguna terhadap fitur AI knowledge assistant.
+9. Pengembangan sebagai regulatory assistant untuk calon client dan internal team.
+
+---
+
+## 13. Kairos Connect Integration Plan
+
+Saat ini chatbot berjalan sebagai aplikasi terpisah.
+
+Ke depannya, chatbot dapat menjadi bagian dari website Kairos Connect, misalnya sebagai:
+
+1. FAQ assistant.
+2. Regulatory knowledge assistant.
+3. Onboarding support untuk BPR.
+4. Product education assistant.
+5. Internal knowledge assistant untuk tim Kairos Connect.
+
+Potensi posisi di website:
+
+```text
+Kairos Connect Website
+        ↓
+Knowledge Base / Help Center
+        ↓
+POJK & BPR Regulation Assistant
+        ↓
+AI FAQ Chatbot
+```
+
+Integrasi ini dapat membantu Kairos Connect memberikan pengalaman yang lebih edukatif dan interaktif kepada pengguna.
+
+---
+
+## 14. Business Value
+
+POJK FAQ Chatbot memberikan beberapa nilai bisnis:
+
+| Value | Explanation |
+| :-- | :-- |
+| Faster Information Access | Pengguna tidak perlu membaca banyak dokumen secara manual |
+| Better User Education | BPR dapat memahami aturan dengan bahasa yang lebih sederhana |
+| Improved Client Experience | Kairos Connect dapat menyediakan bantuan interaktif |
+| Internal Efficiency | Tim internal lebih mudah menjawab pertanyaan berulang |
+| Product Differentiation | Kairos Connect memiliki AI knowledge assistant sebagai nilai tambah |
+| Market Validation | Dapat mengukur apakah pengguna tertarik dengan fitur knowledge base AI |
+
+---
+
+## 15. Risk and Control
+
+Karena chatbot membahas regulasi, terdapat beberapa risiko yang perlu dikontrol.
+
+| Risk | Control |
+| :-- | :-- |
+| Jawaban AI salah atau kurang lengkap | Tambahkan disclaimer dan human validation |
+| Knowledge base belum lengkap | Dokumentasikan sumber dokumen yang sudah di-ingest |
+| Regulasi berubah | Buat proses update dokumen secara berkala |
+| User menganggap jawaban sebagai keputusan resmi | Tegaskan bahwa chatbot hanya referensi awal |
+| Response lambat | Optimasi model, hosting, caching, atau gunakan managed model |
+| Tidak ada sumber jawaban | Tambahkan citation atau referensi dokumen asal |
+
+---
+
+## 16. Recommended Disclaimer
+
+Untuk menghindari miskomunikasi, chatbot sebaiknya memiliki disclaimer seperti berikut:
+
+```text
+Jawaban dari POJK FAQ Chatbot bersifat informasi awal dan tidak menggantikan konsultasi resmi dengan pihak legal, compliance, OJK, atau pihak berwenang lainnya. Untuk keputusan formal, pengguna tetap perlu melakukan validasi terhadap dokumen regulasi asli dan berkonsultasi dengan pihak yang berwenang.
+```
+
+---
+
+## 17. Success Criteria
+
+POJK FAQ Chatbot dianggap berhasil apabila:
+
+1. User dapat bertanya mengenai regulasi POJK dan BPR.
+2. Chatbot dapat mengambil konteks dari knowledge base yang relevan.
+3. Jawaban mudah dipahami oleh pengguna non-teknis.
+4. Jawaban memiliki dasar dari dokumen yang telah di-ingest.
+5. Response time cukup nyaman untuk digunakan.
+6. User menunjukkan ketertarikan terhadap fitur knowledge base.
+7. Chatbot dapat mendukung rencana integrasi ke Kairos Connect.
+8. Tim internal dapat menggunakan chatbot sebagai alat bantu pencarian informasi.
+
+---
+
+## 18. Ownership
+
+| Area | Owner |
+| :-- | :-- |
+| Business Direction | Kairos Connect / Business Team |
+| Regulatory Content | Compliance / Subject Matter Expert |
+| AI and RAG Pipeline | AI Engineering Team |
+| Infrastructure | Engineering / DevOps Team |
+| Website Integration | Product and Frontend Team |
+| Content Validation | Compliance / Legal / Risk Team |
+| User Feedback Review | Product Team |
+
+---
+
+## 19. Important Notes
+
+POJK FAQ Chatbot adalah prototype awal untuk membuktikan value dari AI-powered regulatory knowledge base.
+
+Fokus utama saat ini adalah validasi apakah pengguna membutuhkan dan tertarik dengan fitur chatbot untuk membantu memahami regulasi BPR.
+
+Sebelum digunakan sebagai production regulatory assistant, chatbot perlu ditingkatkan dari sisi coverage dokumen, kecepatan response, citation, akurasi jawaban, dan proses validasi konten.
+
+<Tip>
+  Made by : Theo Justin @ Komunal Teknologi Indonesia
+
+  Need help? Reach out to at theo.justin@komunalteknologi.id
+</Tip>

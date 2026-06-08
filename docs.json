@@ -31,7 +31,19 @@
           "icon": "newspaper"
         }
       ]
-    }
+    },
+    "groups": [
+      {
+        "group": "Komunal",
+        "icon": "money-bill-trend-up",
+        "pages": [
+          "index",
+          "pojk-faq-chatbot",
+          "dms-redirect-chatbot",
+          "quickstart"
+        ]
+      }
+    ]
   },
   "logo": {
     "light": "/logo/light.svg",

@@ -1,47 +1,374 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "CKPN Automation Service"
+description: "CKPN Automation Service w/ Rio Saputra, Samuel Tjandra"
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
+# Monthly CKPN Review Automation
 
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
+## 1. Overview
+
+Monthly CKPN Review Automation adalah proses otomatisasi berbasis n8n dan AI yang membantu tim Finance/Risk melakukan review terhadap data CKPN bulanan dari file Excel.
+
+Tujuan utama automation ini adalah untuk membantu mengidentifikasi rekening pinjaman yang saat ini masih masuk kategori **Collective**, namun berdasarkan kondisi tertentu seharusnya menjadi kandidat untuk assessment **Individual**.
+
+Automation ini tidak menggantikan keputusan tim Finance/Risk. Sistem hanya membantu melakukan screening awal, memberikan draft perubahan, dan menghasilkan summary agar proses review bulanan menjadi lebih cepat, konsisten, dan mudah diaudit.
+
+---
+
+## 2. Business Objective
+
+Tujuan bisnis dari automation ini adalah:
+
+1. Mempercepat proses review CKPN bulanan.
+2. Mengurangi risiko rekening bermasalah yang terlewat dari review individual.
+3. Membantu tim melihat kandidat Collective yang perlu dipindahkan ke Individual.
+4. Memberikan summary perubahan secara otomatis.
+5. Membantu mengidentifikasi potensi optimasi CKPN berdasarkan akun Collective dengan tarif CKPN tinggi.
+6. Menyediakan draft hasil review yang dapat dikirim ke Mas Rio dan tim terkait.
+
+---
+
+## 3. High-Level Process Flow
+
+Secara garis besar, proses automation berjalan sebagai berikut:
+
+```text
+Excel CKPN masuk
+        ↓
+Data di-ingest oleh n8n
+        ↓
+Sistem membaca data rekening dan status CKPN
+        ↓
+Rekening Collective dicek terhadap syarat Individual
+        ↓
+Sistem membuat draft kandidat Collective → Individual
+        ↓
+Excel baru dibuat berisi hasil perubahan dan kandidat review
+        ↓
+AI menganalisis akun Collective dengan tarif CKPN tinggi
+        ↓
+AI membuat summary hasil review
+        ↓
+Summary dan file hasil dikirim melalui email
+        ↓
+Proses diulang setiap bulan
+```
+
+---
+
+## 4. Input Data
+
+Input utama dari automation ini adalah file Excel CKPN bulanan.
+
+Data yang dibutuhkan antara lain:
+
+| Data | Fungsi |
+| :-- | :-- |
+| Jenis CKPN | Menentukan apakah akun saat ini Collective atau Individual |
+| Kolektibilitas | Menentukan status kualitas kredit |
+| DPD | Menentukan keterlambatan pembayaran |
+| Jatuh Tempo | Menentukan apakah fasilitas sudah jatuh tempo |
+| Tanggal Report | Menjadi tanggal acuan perhitungan |
+| Jumlah Pinjaman | Digunakan untuk rule Big Ticket NPL |
+| Baki Debet | Digunakan untuk analisis exposure |
+| Tarif CKPN | Digunakan untuk melihat akun Collective dengan beban CKPN tinggi |
+| Status Restrukturisasi | Digunakan untuk mendeteksi restruktur gagal |
+
+---
+
+## 5. Screening Collective ke Individual
+
+Automation akan memprioritaskan akun yang saat ini masih berstatus **Collective**.
+
+Setiap akun Collective akan dicek terhadap beberapa syarat bisnis. Jika memenuhi salah satu syarat, maka akun tersebut akan dimasukkan sebagai kandidat untuk assessment **Individual**.
+
+### Syarat 1 — Big Ticket NPL
+
+Akun menjadi kandidat Individual apabila:
+
+```text
+NPL atau Kolektibilitas KL / D / M
+DAN
+Jumlah Pinjaman >= Rp 8 Miliar
+```
+
+Output:
+
+```text
+Individual — Big Ticket NPL
+```
+
+Tujuan rule ini adalah untuk memastikan akun bermasalah dengan exposure besar tidak hanya dinilai secara Collective.
+
+---
+
+### Syarat 2 — NPL Overdue
+
+Akun menjadi kandidat Individual apabila:
+
+```text
+NPL atau Kolektibilitas KL / D / M
+DAN
+Jatuh Tempo <= Tanggal Report
+```
+
+Output:
+
+```text
+Individual — NPL Overdue
+```
+
+Tujuan rule ini adalah untuk mendeteksi akun bermasalah yang sudah jatuh tempo pada saat tanggal report.
+
+---
+
+### Syarat 3 — NPL Active Non-Restructured
+
+Akun menjadi kandidat Individual apabila:
+
+```text
+NPL atau Kolektibilitas KL / D / M
+DAN
+Kredit masih aktif
+DAN
+Belum jatuh tempo
+DAN
+Belum memiliki rencana restrukturisasi
+```
+
+Output:
+
+```text
+Individual — NPL Active Non-Restructured
+```
+
+Tujuan rule ini adalah untuk mendeteksi akun NPL yang masih aktif namun belum memiliki rencana restrukturisasi yang jelas.
+
+---
+
+### Syarat 4 — Restruktur Gagal
+
+Akun menjadi kandidat Individual apabila:
+
+```text
+Restruk = 1
+DAN
+DPD > 0
+DAN
+Kolektibilitas > 3 atau berada pada D / M
+```
+
+Output:
+
+```text
+Individual — Restruktur Gagal
+```
+
+Tujuan rule ini adalah untuk mendeteksi fasilitas yang sudah direstrukturisasi namun tetap mengalami keterlambatan dan penurunan kualitas kredit.
+
+---
+
+## 6. Output Automation
+
+Setelah proses screening selesai, automation akan menghasilkan beberapa output utama.
+
+### 6.1 Draft Perubahan Collective ke Individual
+
+Sistem akan membuat daftar kandidat akun yang sebelumnya Collective namun memenuhi syarat untuk direview sebagai Individual.
+
+Output ini digunakan sebagai bahan review oleh tim Finance/Risk sebelum dilakukan perubahan final.
+
+---
+
+### 6.2 Excel Baru Hasil Review
+
+Automation akan membuat file Excel baru yang berisi:
+
+| Output | Penjelasan |
+| :-- | :-- |
+| Akun yang berubah dari Collective ke kandidat Individual | Akun yang memenuhi rule |
+| Reasoning perubahan | Alasan kenapa akun masuk kandidat Individual |
+| Rule yang ter-trigger | Contoh: Big Ticket NPL, NPL Overdue, Restruktur Gagal |
+| Review Priority | Prioritas review |
+| Recommendation | Rekomendasi tindak lanjut |
+| Akun Collective yang masih perlu dianalisis | Terutama yang memiliki tarif CKPN tinggi |
+
+File ini menjadi working file untuk review lanjutan.
+
+---
+
+## 7. AI Analysis untuk Akun Collective dengan Tarif CKPN Tinggi
+
+Selain rule-based screening, automation juga menggunakan AI untuk membantu menganalisis akun Collective yang memiliki tarif CKPN tinggi.
+
+Tujuannya adalah untuk memberikan insight apakah terdapat akun tertentu yang berpotensi lebih tepat dianalisis secara Individual, terutama apabila pendekatan Individual dapat memberikan estimasi CKPN yang lebih akurat.
+
+AI akan membantu membuat analisis berdasarkan data yang tersedia, seperti:
+
+1. Tarif CKPN saat ini.
+2. Baki debet.
+3. Status kolektibilitas.
+4. DPD.
+5. Jatuh tempo.
+6. Status restrukturisasi.
+7. Potensi kebutuhan review manual.
+
+Output dari AI bukan keputusan final, melainkan rekomendasi awal untuk membantu tim menentukan akun mana yang perlu diprioritaskan dalam review.
+
+---
+
+## 8. Summary Hasil Review
+
+Automation akan membuat summary bisnis dari hasil Excel, termasuk:
+
+1. Jumlah akun yang terdeteksi sebagai kandidat Collective ke Individual.
+2. Daftar akun yang memenuhi masing-masing rule.
+3. Akun dengan tarif CKPN Collective tinggi.
+4. Akun yang perlu direview manual.
+5. Ringkasan potensi dampak terhadap CKPN.
+6. Catatan tambahan dari AI untuk reviewer.
+
+Contoh summary:
+
+```text
+Pada periode report ini, sistem menemukan 12 akun Collective yang memenuhi kriteria kandidat Individual. 
+Mayoritas akun ter-trigger oleh rule NPL Overdue dan Restruktur Gagal. 
+Selain itu, terdapat 5 akun Collective dengan tarif CKPN tinggi yang direkomendasikan untuk review manual lebih lanjut.
+```
+
+---
+
+## 9. Optional Reverse Review: Individual ke Collective
+
+Sebagai tambahan, automation dapat memberikan summary indikatif apabila terdapat akun Individual yang kemungkinan perlu dievaluasi kembali sebagai Collective.
+
+Namun, proses ini bersifat opsional dan harus diperlakukan secara konservatif, karena perubahan dari Individual ke Collective memiliki risiko governance yang lebih tinggi.
+
+AI hanya akan memberikan indikasi awal, bukan rekomendasi final.
+
+Keputusan final tetap harus melalui review dan approval dari tim Finance/Risk.
+
+---
+
+## 10. Email Distribution
+
+Setelah seluruh proses selesai, automation akan mengirimkan email kepada Mas Rio dan tim terkait.
+
+Email berisi:
+
+1. Summary hasil review.
+2. Jumlah kandidat Collective ke Individual.
+3. Daftar rule yang ter-trigger.
+4. Catatan AI analysis.
+5. Attachment Excel hasil review.
+6. Rekomendasi next action.
+
+Contoh penerima:
+
+```text
+To: Mas Rio dan tim Finance/Risk
+Subject: Monthly CKPN Review Automation - [Bulan/Tahun]
+```
+
+---
+
+## 11. Schedule
+
+Automation dijalankan secara rutin setiap bulan.
+
+Jadwal eksekusi:
+
+```text
+Setiap hari kerja terakhir pada bulan berjalan
+Pukul 10.00 WIB
+```
+
+Jika pada tanggal tersebut terdapat hari libur atau kendala sistem, proses dapat dijalankan ulang secara manual oleh operator yang berwenang.
+
+---
+
+## 12. Human Review and Approval
+
+Automation ini bersifat decision-support, bukan decision-maker.
+
+Artinya:
+
+1. Sistem hanya melakukan screening awal.
+2. AI hanya memberikan analisis dan summary.
+3. Perubahan final status CKPN tetap harus direview oleh manusia.
+4. Approval akhir tetap berada pada tim Finance/Risk yang berwenang.
+
+Setiap hasil automation perlu dicek ulang sebelum digunakan sebagai dasar pelaporan atau perubahan final.
+
+---
+
+## 13. Business Benefits
+
+Manfaat utama automation ini:
+
+| Benefit | Penjelasan |
+| :-- | :-- |
+| Faster Review | Tim tidak perlu melakukan filtering manual dari awal |
+| Better Consistency | Rule diterapkan secara konsisten setiap bulan |
+| Lower Miss Risk | Kandidat akun bermasalah lebih kecil kemungkinan terlewat |
+| Auditability | Alasan perubahan dapat ditelusuri |
+| Better Prioritization | Tim dapat fokus ke akun yang paling penting |
+| CKPN Optimization Support | Membantu melihat akun Collective dengan tarif tinggi yang perlu dianalisis |
+
+---
+
+## 14. Business Risk and Control
+
+Karena automation ini berhubungan dengan CKPN dan data kredit, terdapat beberapa risiko yang perlu dikontrol.
+
+| Risk | Control |
+| :-- | :-- |
+| AI memberikan rekomendasi yang salah | Semua output wajib direview manusia |
+| Data Excel tidak lengkap | Sistem menandai data sebagai incomplete/manual review |
+| Salah interpretasi rule | Rule harus divalidasi oleh Finance/Risk |
+| Data sensitif bocor | Akses file dan email harus dibatasi |
+| Output digunakan tanpa approval | Dokumentasi menegaskan AI bukan final decision maker |
+
+---
+
+## 15. Success Criteria
+
+Automation dianggap berhasil apabila:
+
+1. File Excel dapat diproses secara otomatis.
+2. Akun Collective yang memenuhi rule berhasil terdeteksi.
+3. Excel hasil review berhasil dibuat.
+4. AI summary dapat menjelaskan hasil review dengan jelas.
+5. Email berhasil dikirim ke tim terkait.
+6. Tim Finance/Risk dapat menggunakan output sebagai bahan review bulanan.
+7. Tidak ada perubahan final yang dilakukan tanpa human approval.
+
+---
+
+## 16. Ownership
+
+| Area | Owner |
+| :-- | :-- |
+| Business Rule | Finance/Risk Team |
+| Automation Workflow | AI/Automation Team |
+| Excel Input Validation | Finance/Risk Team |
+| AI Prompt and Analysis | AI Team |
+| Final Review | Finance/Risk Team |
+| Email Distribution | Automation Owner |
+| Monthly Monitoring | AI/Automation Team |
+
+---
+
+## 17. Important Notes
+
+Automation ini hanya membantu proses review dan analisis awal.
+
+Sistem tidak boleh digunakan sebagai satu-satunya dasar untuk menentukan perubahan CKPN. Semua rekomendasi harus divalidasi oleh pihak yang berwenang sebelum digunakan dalam proses final.
 
 ## Prerequisites
 
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
-
-<Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
-
-    ```bash
-    npm install your-package
-    ```
-  </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
-
-    ```bash
-    your-cli init
-    ```
-  </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
-
-    ```bash
-    your-cli start
-    ```
-  </Step>
-</Steps>
-
 <Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
+  Made by : Theo Justin @ Komunal Teknologi Indonesia
 
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
+  Need help? Reach out to at theo.justin@komunalteknologi.id
 </Tip>

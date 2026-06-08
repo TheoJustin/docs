@@ -1,20 +1,792 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "Credit Analysis LOS Service"
+description: "Credit Analysis LOS Service"
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+## 1. Overview
 
-<Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Tip>
+Credit Scoring Analysis AI adalah sistem analisis kredit berbasis AI yang membantu proses penilaian pengajuan kredit badan usaha produktif.
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+Sistem ini dirancang untuk membaca, memproses, dan menganalisis data internal maupun data publik yang relevan terhadap debitur, pengurus, pemegang saham, industri, legalitas, laporan keuangan, mutasi rekening, SLIK, agunan, dan compliance.
+
+Output akhir dari sistem dikelompokkan berdasarkan kerangka **5C Credit Analysis**, yaitu:
+
+1. Character
+2. Capacity
+3. Capital
+4. Collateral
+5. Condition
+
+Tujuan utama sistem ini adalah membantu Credit Analyst, Risk Team, dan Komite Kredit mendapatkan analisis yang lebih lengkap, terstruktur, konsisten, dan mudah direview.
+
+Sistem ini bersifat **decision-support**, bukan decision-maker. Keputusan final tetap berada pada Credit Analyst, Risk Team, dan pihak approval yang berwenang.
+
+---
+
+## 2. Current Implementation Status
+
+Saat ini implementasi dilakukan secara bertahap.
+
+| Phase | Scope | Status |
+| :-- | :-- | :-- |
+| Phase 1 | Ingest internal data | Completed |
+| Phase 2 | Ingest public data untuk credit scoring analysis | In progress |
+| Future Phase | Full integration, richer public data, improved scoring, FE visualization | Planned |
+
+Phase 1 sudah menyelesaikan proses ingestion terhadap data internal yang digunakan dalam analisis kredit.
+
+Phase 2 berfokus pada ingestion dan analisis data publik, seperti SIPP, informasi industri, data afiliasi, data kepemilikan, regulatory updates, dan informasi publik lain yang dapat memperkaya credit scoring analysis.
+
+---
+
+## 3. Business Objective
+
+Tujuan bisnis dari Credit Scoring Analysis AI adalah:
+
+1. Membantu Credit Analyst melakukan review kredit secara lebih cepat dan terstruktur.
+2. Mengurangi risiko red flag penting yang terlewat dalam proses analisis manual.
+3. Menggabungkan data internal dan data publik dalam satu output analisis kredit.
+4. Memberikan analisis berbasis 5C yang mudah dibaca oleh tim kredit dan komite.
+5. Meningkatkan konsistensi proses analisis antar pengajuan kredit.
+6. Memberikan early warning terhadap risiko legal, finansial, industri, kepemilikan, agunan, dan compliance.
+7. Membantu memastikan pengajuan kredit sesuai dengan kebijakan internal dan regulasi POJK yang relevan.
+
+---
+
+## 4. High-Level Business Flow
+
+Secara garis besar, alur bisnis sistem adalah sebagai berikut:
+
+```text
+Data internal debitur masuk
+        ↓
+Data dokumen dan laporan keuangan di-ingest
+        ↓
+Data publik mulai di-ingest untuk memperkaya analisis
+        ↓
+Sistem menjalankan analisis per kategori
+        ↓
+AI menyusun hasil analisis berdasarkan struktur 5C
+        ↓
+Output dikembalikan dalam format JSON schema
+        ↓
+Frontend menampilkan hasil analisis ke user
+        ↓
+Credit Analyst melakukan review dan validasi
+```
+
+---
+
+## 5. Data Scope
+
+Sistem menggunakan dua sumber data utama:
+
+## 5.1 Internal Data
+
+Internal data adalah data yang berasal dari dokumen atau sistem internal pengajuan kredit.
+
+Contoh data internal:
+
+| Data | Purpose |
+| :-- | :-- |
+| Dokumen legalitas | Validasi nama perusahaan, pengurus, alamat, KBLI |
+| Laporan keuangan | Analisis laba rugi, neraca, rasio, dan kualitas laba |
+| Mutasi rekening | Validasi omzet riil dan cashflow |
+| SLIK | Analisis pinjaman existing dan kolektibilitas |
+| Dokumen underlying | Validasi SPK, invoice, PO, kontrak |
+| Dokumen agunan | Analisis nilai, legalitas, dan pengikatan agunan |
+| Checklist internal CA | Validasi compliance terhadap kebijakan internal |
+
+---
+
+## 5.2 Public Data
+
+Public data adalah data eksternal yang digunakan untuk memperkaya analisis kredit.
+
+Contoh public data:
+
+| Public Data | Purpose |
+| :-- | :-- |
+| SIPP Mahkamah Agung | Cek perkara hukum debitur, pengurus, dan pemegang saham |
+| AHU / data badan usaha publik | Identifikasi afiliasi dan kepemilikan silang |
+| KBLI / sektor industri | Validasi jenis usaha dan analisis industri |
+| Public industry reports | Analisis kondisi industri domestik dan global |
+| POJK terbaru | Validasi compliance regulasi |
+| Data properti / lokasi | Pembanding nilai agunan dan risiko lokasi |
+
+---
+
+## 6. Analysis Modules
+
+Sistem terdiri dari beberapa module analisis. Setiap module memiliki fungsi berbeda dan hasil akhirnya akan dikelompokkan ke dalam kerangka 5C.
+
+---
+
+# 6.1 Public SIPP Checking — Debitur, Pengurus & Pemegang Saham
+
+Module ini digunakan untuk mengecek apakah nama debitur, pengurus, atau pemegang saham memiliki keterlibatan dalam perkara hukum berdasarkan data publik SIPP Mahkamah Agung.
+
+Analisis yang dilakukan:
+
+1. Mengecek apakah nama terkait terdaftar dalam perkara hukum aktif.
+2. Mengidentifikasi jenis perkara, seperti perdata, pidana, niaga, kepailitan, atau PKPU.
+3. Mengidentifikasi status perkara, apakah masih berjalan atau sudah putus.
+4. Memberikan flag apabila terdapat perkara kepailitan atau PKPU.
+5. Menilai materialitas perkara terhadap kemampuan operasional dan reputasi bisnis debitur.
+6. Mengidentifikasi posisi pihak terkait dalam perkara, apakah sebagai penggugat atau tergugat.
+7. Menganalisis implikasi perkara terhadap risiko kredit.
+
+Business relevance:
+
+SIPP checking membantu menilai aspek **Character**, terutama reputasi, potensi sengketa hukum, dan risiko keberlanjutan usaha.
+
+---
+
+# 6.2 Public Group & Cross-Ownership Analysis
+
+Module ini digunakan untuk mengidentifikasi afiliasi usaha, struktur group, dan kepemilikan silang antara debitur, pengurus, pemegang saham, dan entitas lain.
+
+Analisis yang dilakukan:
+
+1. Mengidentifikasi badan usaha yang terafiliasi dengan debitur, pengurus, dan pemegang saham.
+2. Mendeteksi struktur kepemilikan silang antar entitas dalam group.
+3. Mengecek apakah entitas dalam group memiliki riwayat kredit bermasalah atau perkara hukum.
+4. Mengestimasi total eksposur kredit group.
+5. Memberikan flag terhadap indikasi transaksi antar group atau related party transaction.
+6. Menilai risiko konsolidasi apabila kesulitan pada satu entitas dapat berdampak pada debitur.
+
+Business relevance:
+
+Analisis group membantu menilai **Character** dan risiko tersembunyi dari hubungan kepemilikan, afiliasi, dan transaksi antar entitas.
+
+---
+
+# 6.3 Public Industry Insight Indonesia
+
+Module ini digunakan untuk memahami kondisi industri debitur di Indonesia berdasarkan kode KBLI dan data industri domestik.
+
+Analisis yang dilakukan:
+
+1. Mengidentifikasi posisi industri debitur berdasarkan KBLI.
+2. Menentukan apakah industri sedang dalam fase tumbuh, stabil, atau kontraksi.
+3. Menganalisis tren penjualan rata-rata industri dalam 6 bulan terakhir.
+4. Membandingkan pertumbuhan omzet debitur dengan rata-rata industri sejenis.
+5. Mengidentifikasi risiko sektoral utama, seperti regulasi, bahan baku, tenaga kerja, atau permintaan pasar.
+6. Menganalisis apakah timing pengajuan kredit sesuai dengan kondisi industri.
+7. Memberikan flag apabila sektor debitur sedang diawasi ketat oleh OJK atau pemerintah.
+
+Business relevance:
+
+Industry insight Indonesia membantu menilai aspek **Condition**, yaitu apakah kondisi eksternal domestik mendukung atau menekan kemampuan usaha debitur.
+
+---
+
+# 6.4 Public Industry Insight Global
+
+Module ini digunakan untuk menganalisis kondisi industri debitur pada level global.
+
+Analisis yang dilakukan:
+
+1. Menganalisis apakah tren global mendukung atau menekan industri lokal.
+2. Mengidentifikasi faktor global yang dapat berdampak ke bisnis debitur, seperti harga komoditas, supply chain disruption, atau kebijakan perdagangan internasional.
+3. Membandingkan tren global dengan tren domestik.
+4. Memberikan flag terhadap risiko global dalam horizon 6–12 bulan.
+5. Menilai tingkat eksposur debitur terhadap fluktuasi global: tinggi, sedang, atau rendah.
+
+Business relevance:
+
+Industry insight global membantu menilai **Condition**, terutama untuk debitur yang bergantung pada impor, ekspor, komoditas, atau supply chain global.
+
+---
+
+# 6.5 Working Capital Requirement Analysis
+
+Module ini digunakan untuk menghitung kebutuhan modal kerja riil debitur dan membandingkannya dengan plafon kredit yang diajukan.
+
+Formula utama:
+
+```text
+Kebutuhan Modal Kerja = (Piutang + Persediaan) - Utang Usaha
+```
+
+Analisis yang dilakukan:
+
+1. Menghitung kebutuhan modal kerja riil debitur.
+2. Membandingkan kebutuhan modal kerja dengan plafon yang diajukan.
+3. Menentukan apakah plafon wajar, kurang, atau berlebihan.
+4. Menghitung Cash Conversion Cycle atau CCC.
+5. Membandingkan CCC debitur dengan benchmark industri dari tim CA Kirana.
+6. Memberikan flag apabila plafon signifikan melebihi kebutuhan modal kerja riil.
+7. Menganalisis apakah tenor sesuai dengan siklus bisnis debitur.
+
+Business relevance:
+
+Analisis kebutuhan modal kerja membantu menilai **Capacity** dan **Condition**, terutama apakah fasilitas kredit benar-benar sesuai dengan kebutuhan operasional usaha.
+
+---
+
+# 6.6 Legal Document Validation
+
+Module ini digunakan untuk memvalidasi konsistensi dokumen legalitas debitur.
+
+Analisis yang dilakukan:
+
+1. Mengecek konsistensi nama perusahaan di akta, NIB, NPWP, SIUP, rekening koran, dan laporan keuangan.
+2. Mengecek konsistensi nama pengurus dan pemegang saham antar dokumen.
+3. Mengecek konsistensi alamat perusahaan antar dokumen.
+4. Memvalidasi kesesuaian KBLI di NIB dengan narasi usaha debitur.
+5. Mengecek kronologi tanggal pendirian, perubahan akta, dan dokumen lainnya.
+6. Memberikan flag apabila ada tanggal tidak logis atau urutan kronologis janggal.
+
+Business relevance:
+
+Legal validation membantu menilai **Character**, terutama keabsahan dokumen, konsistensi identitas, dan potensi red flag legalitas.
+
+---
+
+# 6.7 Underlying Document Validation
+
+Module ini digunakan untuk menganalisis dokumen underlying seperti SPK, invoice, PO, kontrak, atau dokumen transaksi lain.
+
+Analisis yang dilakukan:
+
+1. Mengecek struktur dan format dokumen apakah sesuai kelaziman dokumen bisnis.
+2. Mengecek konsistensi nama pihak dengan debitur dan mitra bisnis.
+3. Mengecek konsistensi nominal antara SPK, invoice, PO, dan laporan keuangan.
+4. Mengidentifikasi anomali format seperti font tidak konsisten, spasi tidak wajar, tanggal tidak logis, atau nomor dokumen tidak berurutan.
+5. Memberikan flag apabila nilai SPK atau invoice tidak proporsional dengan skala usaha.
+6. Menganalisis pola dokumen dari periode ke periode.
+7. Memberikan flag potensi dokumen palsu berdasarkan indikator tekstual dan struktural.
+
+Business relevance:
+
+Underlying validation membantu menilai **Character** dan potensi fraud risk dalam dokumen pendukung pengajuan kredit.
+
+---
+
+# 6.8 Audited Financial Statement Validation
+
+Module ini digunakan untuk memvalidasi laporan keuangan audited, termasuk barcode, QR, KAP, opini auditor, dan konsistensi angka.
+
+Analisis yang dilakukan:
+
+1. Memverifikasi apakah barcode atau QR laporan audited dapat divalidasi.
+2. Mengecek apakah barcode atau QR mengarah ke sumber yang legitimate.
+3. Mengecek kesesuaian nama KAP dengan daftar KAP terdaftar OJK atau IAPI.
+4. Menganalisis opini auditor dan implikasinya terhadap risiko kredit.
+5. Memberikan flag apabila KAP yang digunakan tidak sesuai dengan skala laporan keuangan.
+6. Mengecek konsistensi angka utama di halaman ringkasan dan detail laporan.
+7. Memberikan flag apabila terdapat indikasi laporan dimodifikasi setelah diaudit.
+
+Business relevance:
+
+Validasi laporan audited membantu menilai **Character** dan **Capacity**, terutama dari sisi kredibilitas dokumen keuangan.
+
+---
+
+# 6.9 Financial Insight — Profit & Loss
+
+Module ini digunakan untuk menganalisis laporan laba rugi debitur.
+
+Analisis yang dilakukan:
+
+1. Menghitung pertumbuhan pendapatan YoY.
+2. Menganalisis tren pendapatan dalam 3 periode terakhir.
+3. Menganalisis gross margin dan net margin.
+4. Membandingkan margin dengan range wajar industri.
+5. Memberikan flag apabila margin berubah drastis tanpa penjelasan.
+6. Mengidentifikasi pos biaya terbesar dan proporsinya terhadap pendapatan.
+7. Mengecek apakah laba bersih konsisten positif atau fluktuatif.
+8. Menganalisis kualitas laba dan dukungan dari arus kas operasional.
+
+Business relevance:
+
+Analisis laba rugi membantu menilai **Capacity**, terutama kemampuan usaha menghasilkan pendapatan dan laba yang berkelanjutan.
+
+---
+
+# 6.10 Financial Insight — Balance Sheet
+
+Module ini digunakan untuk menganalisis struktur neraca debitur.
+
+Analisis yang dilakukan:
+
+1. Menganalisis proporsi aset lancar, aset tetap, kewajiban, dan ekuitas.
+2. Menghitung Current Ratio dan Quick Ratio.
+3. Membandingkan rasio likuiditas dengan benchmark industri.
+4. Menganalisis tren modal sendiri atau ekuitas.
+5. Menghitung DER dan memberikan flag jika melebihi batas wajar industri.
+6. Mengecek konsistensi angka neraca dengan laporan laba rugi.
+7. Memberikan flag jika ada pos aset atau kewajiban yang tidak lazim.
+8. Menganalisis kualitas aset lancar, terutama piutang dan persediaan.
+
+Business relevance:
+
+Analisis neraca membantu menilai **Capacity** dan **Capital**, terutama dari sisi likuiditas, struktur modal, kualitas aset, dan leverage.
+
+---
+
+# 6.11 Financial Insight — P/L vs Balance Sheet Cross-Check
+
+Module ini digunakan untuk mengecek konsistensi antara laporan laba rugi dan neraca.
+
+Analisis yang dilakukan:
+
+1. Memverifikasi apakah laba bersih di laporan laba rugi konsisten dengan perubahan ekuitas.
+2. Mengecek apakah pertumbuhan piutang sebanding dengan pertumbuhan pendapatan.
+3. Mengecek apakah pertumbuhan utang usaha sebanding dengan pertumbuhan HPP.
+4. Memberikan flag apabila total aset tumbuh signifikan tanpa pertumbuhan pendapatan yang sebanding.
+5. Memberikan flag terhadap gap yang mengindikasikan inkonsistensi laporan keuangan.
+
+Business relevance:
+
+Cross-check laporan keuangan membantu menilai **Capacity** dan **Capital**, terutama untuk mendeteksi laporan yang tidak sinkron atau kualitas laporan yang meragukan.
+
+---
+
+# 6.12 SLIK / Existing Loans — Company
+
+Module ini digunakan untuk menganalisis seluruh fasilitas kredit aktif atas nama perusahaan.
+
+Analisis yang dilakukan:
+
+1. Mengidentifikasi seluruh fasilitas kredit aktif perusahaan.
+2. Menghitung total eksposur existing.
+3. Menganalisis kolektibilitas per fasilitas.
+4. Memberikan flag apabila terdapat kolektibilitas 2 atau lebih.
+5. Menghitung DSR atau DSCR dengan memasukkan kewajiban existing dan fasilitas baru.
+6. Mendeteksi fasilitas yang sedang restrukturisasi.
+7. Memfilter data debitur lain yang tidak relevan.
+8. Menganalisis tren pinjaman perusahaan.
+9. Membandingkan total pinjaman existing dengan kapasitas neraca perusahaan.
+
+Business relevance:
+
+SLIK perusahaan membantu menilai **Character** dan **Capacity**, terutama historis pembayaran, eksposur existing, dan kemampuan bayar setelah fasilitas baru.
+
+---
+
+# 6.13 SLIK / Existing Loans — Management & Shareholders
+
+Module ini digunakan untuk menganalisis SLIK pengurus dan pemegang saham secara individual.
+
+Analisis yang dilakukan:
+
+1. Menganalisis fasilitas kredit pribadi pengurus dan pemegang saham.
+2. Memberikan flag apabila ada kolektibilitas buruk.
+3. Menganalisis apakah kewajiban pribadi dapat mengganggu fokus atau sumber daya operasional perusahaan.
+4. Mengidentifikasi apakah terdapat fasilitas pribadi yang menggunakan aset perusahaan sebagai agunan.
+5. Menilai risiko reputasi apabila pengurus atau pemegang saham memiliki catatan kredit bermasalah.
+
+Business relevance:
+
+SLIK pengurus dan pemegang saham membantu menilai **Character**, **Collateral**, dan risiko reputasi debitur.
+
+---
+
+# 6.14 Financial Statement vs Bank Mutation Alignment
+
+Module ini digunakan untuk membandingkan laporan keuangan dengan mutasi rekening.
+
+Analisis yang dilakukan:
+
+1. Membandingkan total kredit masuk rekening koran dengan omzet pada laporan keuangan.
+2. Menghitung rasio keselarasan omzet terhadap kredit masuk.
+3. Mengecek apakah pola musiman laporan keuangan tercermin pada mutasi rekening.
+4. Membandingkan debit keluar dengan HPP dan biaya operasional.
+5. Mengecek apakah akumulasi saldo rekening konsisten dengan laba bersih.
+6. Mengidentifikasi incoming transfer besar yang tidak dapat dijelaskan.
+7. Memberikan flag jika rekening menggunakan nama pribadi.
+8. Memberikan flag jika periode rekening koran tidak sama dengan periode laporan keuangan.
+9. Memberikan flag jika rasio keselarasan omzet vs kredit masuk di bawah 60% tanpa penjelasan logis.
+
+Business relevance:
+
+Analisis mutasi rekening membantu menilai **Capacity**, terutama apakah omzet dan cashflow yang dilaporkan benar-benar tercermin dalam aktivitas rekening.
+
+---
+
+# 6.15 Collateral & Appraisal Analysis
+
+Module ini digunakan untuk menganalisis agunan dan hasil appraisal internal.
+
+Analisis yang dilakukan:
+
+1. Mengidentifikasi jenis agunan dan nilai taksasi internal.
+2. Menghitung Loan to Value atau LTV.
+3. Memberikan flag apabila LTV melebihi batas kebijakan internal.
+4. Membandingkan nilai appraisal internal dengan harga pasar properti sejenis di lokasi yang sama.
+5. Memberikan flag apabila nilai appraisal internal signifikan di atas harga pasar.
+6. Menganalisis risiko lokasi, seperti banjir, longsor, atau bencana alam.
+7. Mengecek kelengkapan dokumen agunan seperti sertifikat, IMB/PBG, dan PBB.
+8. Mengidentifikasi apakah agunan sudah dibebani hak tanggungan lain.
+9. Menilai likuiditas agunan.
+10. Menganalisis kesesuaian jenis pengikatan dengan jenis agunan.
+
+Business relevance:
+
+Collateral analysis membantu menilai **Collateral**, terutama nilai, legalitas, likuiditas, dan risiko eksekusi agunan.
+
+---
+
+# 6.16 Internal CA Compliance Guideline — Kirana
+
+Module ini digunakan untuk mengecek pengajuan terhadap checklist compliance internal CA Kirana.
+
+Analisis yang dilakukan:
+
+1. Mengecek seluruh poin checklist internal CA Kirana.
+2. Memberikan flag terhadap kriteria yang tidak terpenuhi.
+3. Mengidentifikasi grey area yang membutuhkan judgement tambahan.
+4. Memberikan ringkasan jumlah kriteria yang lolos, perlu perhatian, dan tidak terpenuhi.
+5. Memberikan rekomendasi apakah pengajuan layak dilanjutkan, membutuhkan dokumen tambahan, atau perlu eskalasi ke komite.
+
+Business relevance:
+
+Compliance internal membantu menilai **Condition** dan readiness pengajuan terhadap kebijakan internal.
+
+---
+
+# 6.17 POJK & Regulatory Compliance
+
+Module ini digunakan untuk mengecek kesesuaian pengajuan kredit dengan ketentuan POJK dan regulasi yang relevan.
+
+Analisis yang dilakukan:
+
+1. Mengecek kesesuaian struktur pengajuan kredit dengan ketentuan POJK terkait perkreditan BPR.
+2. Memberikan flag apabila ada potensi pelanggaran BMPK.
+3. Menganalisis apakah jenis fasilitas dan tenor sesuai dengan ketentuan POJK.
+4. Mengidentifikasi perubahan POJK terbaru yang relevan.
+5. Mengecek apakah dokumentasi memenuhi persyaratan minimum POJK.
+6. Memberikan flag apabila ada potensi ketidaksesuaian KYC atau AML.
+7. Memberikan ringkasan aspek yang sudah sesuai dan yang perlu diperbaiki sebelum disbursement.
+
+Business relevance:
+
+Compliance POJK membantu menilai **Condition** dan memastikan pengajuan tidak bertentangan dengan regulasi.
+
+---
+
+# 7. Final Output Structure — 5C Credit Analysis
+
+Output akhir sistem dikelompokkan berdasarkan 5C agar mudah dipahami oleh Credit Analyst dan Komite Kredit.
+
+---
+
+## 7.1 Character
+
+Character berfokus pada integritas, reputasi, legalitas, historis kredit, dan risiko perilaku debitur maupun pihak terkait.
+
+| Bab | Output |
+| :-- | :-- |
+| Analisa Legalitas & Validasi Dokumen | Konsistensi nama, KBLI, alamat, pengurus, pemegang saham, dan kronologi dokumen |
+| SIPP Checking | Perkara hukum aktif debitur, pengurus, dan pemegang saham |
+| Analisa Group & Kepemilikan Silang | Struktur afiliasi, eksposur group, dan potensi related party transaction |
+| SLIK Perusahaan | Kolektibilitas historis fasilitas kredit perusahaan |
+| SLIK Pengurus & Pemegang Saham | Kolektibilitas kredit pribadi pengurus dan pemegang saham |
+| Validasi Dokumen Underlying | Keaslian SPK, invoice, PO, dan deteksi anomali/fraud |
+| Validasi Laporan Keuangan Audited | Kredibilitas KAP, opini auditor, dan konsistensi internal laporan audited |
+
+---
+
+## 7.2 Capacity
+
+Capacity berfokus pada kemampuan debitur menghasilkan arus kas dan membayar kewajiban kredit.
+
+| Bab | Output |
+| :-- | :-- |
+| Financial Insight — Laporan Laba Rugi | Tren pendapatan, margin, kualitas laba, dan performa multi-periode |
+| Financial Insight — Neraca | Rasio likuiditas, DER, tren ekuitas, dan kualitas aset |
+| Financial Insight — Cross-check L/R vs Neraca | Konsistensi laba, perubahan ekuitas, aset, piutang, dan utang usaha |
+| Keselarasan Laporan Keuangan vs Mutasi Rekening | Validasi omzet riil, kredit masuk, debit keluar, dan anomali cashflow |
+| SLIK Perusahaan — DSCR | Kemampuan bayar setelah memasukkan seluruh kewajiban existing dan fasilitas baru |
+| Perhitungan Kebutuhan Modal Kerja | Kesesuaian plafon dengan kebutuhan riil, CCC, dan analisa working capital |
+
+---
+
+## 7.3 Capital
+
+Capital berfokus pada kekuatan modal, struktur pendanaan, leverage, dan sustainability ekuitas.
+
+| Bab | Output |
+| :-- | :-- |
+| Financial Insight — Neraca: Struktur Modal | Komposisi ekuitas vs utang, tren pertumbuhan modal, dan DER |
+| Financial Insight — Neraca: Likuiditas | Current ratio, quick ratio, dan kemampuan memenuhi kewajiban jangka pendek |
+| Financial Insight — Cross-check L/R vs Neraca | Deteksi penarikan modal tersembunyi, gap laba vs perubahan ekuitas, dan inkonsistensi modal |
+
+---
+
+## 7.4 Collateral
+
+Collateral berfokus pada nilai, legalitas, kualitas, likuiditas, dan risiko eksekusi agunan.
+
+| Bab | Output |
+| :-- | :-- |
+| Collateral & Hasil Appraisal Internal | Nilai taksasi, LTV, dan perbandingan apple-to-apple dengan harga pasar |
+| Collateral — Risiko Lokasi | Risiko bencana seperti banjir, longsor, dan risiko lokasi lain yang mempengaruhi nilai likuidasi |
+| Collateral — Legalitas & Pengikatan | Kelengkapan dokumen, status beban Hak Tanggungan, dan jenis pengikatan |
+| SLIK Pengurus — Agunan Silang | Deteksi apakah aset perusahaan digunakan sebagai agunan fasilitas pribadi pengurus atau pihak terkait |
+
+---
+
+## 7.5 Condition
+
+Condition berfokus pada kondisi industri, kondisi makro, regulasi, tujuan kredit, dan kesesuaian pengajuan dengan kebijakan.
+
+| Bab | Output |
+| :-- | :-- |
+| Industry Insight Indonesia | Tren sektoral domestik, posisi debitur terhadap industri, dan risiko sektor |
+| Industry Insight Global | Faktor global yang berdampak terhadap industri debitur |
+| Perhitungan Kebutuhan Modal Kerja — Kesesuaian Tujuan | Apakah tujuan kredit sesuai dengan siklus bisnis dan kebutuhan riil |
+| Compliance POJK | Kesesuaian pengajuan dengan regulasi OJK terkini |
+| Compliance CA Internal Kirana | Kesesuaian dengan kebijakan internal BPR Kirana |
+
+---
+
+# 8. Technical Flow
+
+Secara teknis, sistem menggunakan alur sebagai berikut:
+
+```text
+API Ingest Data
+        ↓
+Input Validation & Guardrails
+        ↓
+Langfuse Observability
+        ↓
+OpenRouter LLM Gateway
+        ↓
+Output Guardrails
+        ↓
+JSON Schema Output
+        ↓
+Frontend Display
+```
+
+---
+
+## 8.1 API Ingest Data
+
+Data internal dan data publik dikirim ke sistem melalui API ingestion.
+
+Fungsi API ingestion:
+
+1. Menerima dokumen atau data hasil ekstraksi.
+2. Menstandarkan struktur input.
+3. Menghubungkan data ke case pengajuan kredit.
+4. Menyediakan input yang siap diproses oleh AI analysis pipeline.
+
+---
+
+## 8.2 Input Guardrails
+
+Sebelum data dikirim ke model, sistem menjalankan guardrails.
+
+Guardrails digunakan untuk:
+
+1. Mengecek kelengkapan input.
+2. Menghindari data kosong atau tidak relevan.
+3. Memastikan format sesuai kebutuhan analisis.
+4. Mengurangi risiko prompt injection.
+5. Mengontrol data sensitif yang dikirim ke model.
+6. Menjaga agar model hanya menganalisis berdasarkan data yang diberikan.
+
+---
+
+## 8.3 Langfuse
+
+Langfuse digunakan untuk observability dan monitoring proses AI.
+
+Fungsi Langfuse:
+
+1. Melihat trace setiap request.
+2. Melacak prompt yang digunakan.
+3. Melihat input dan output model.
+4. Membantu debugging apabila output tidak sesuai.
+5. Membandingkan hasil antar versi prompt atau model.
+6. Menjadi alat review internal untuk quality assurance.
+
+Catatan akses:
+
+Untuk melakukan pengecekan output di Langfuse, hubungi Theo atau Jonathan Simanta karena akses dokumen Langfuse saat ini terbatas.
+
+---
+
+## 8.4 OpenRouter
+
+OpenRouter digunakan sebagai LLM gateway untuk mengakses model AI.
+
+Fungsi OpenRouter:
+
+1. Menghubungkan sistem dengan model AI yang digunakan.
+2. Memudahkan switching atau fallback model.
+3. Mengatur request ke model.
+4. Mendukung evaluasi performa antar model.
+5. Membantu fleksibilitas penggunaan model sesuai kebutuhan analisis.
+
+---
+
+## 8.5 Output Guardrails
+
+Setelah model menghasilkan output, sistem kembali menjalankan guardrails.
+
+Output guardrails digunakan untuk:
+
+1. Memastikan jawaban sesuai format.
+2. Mencegah hallucination yang terlalu jauh dari input.
+3. Memastikan output tidak terlalu overconfident.
+4. Memastikan setiap red flag memiliki alasan.
+5. Memastikan rekomendasi tidak menjadi keputusan final otomatis.
+6. Memastikan hasil dapat dimasukkan ke JSON schema.
+
+---
+
+## 8.6 JSON Schema Output
+
+Output akhir dari model harus mengikuti JSON schema yang telah ditentukan.
+
+Tujuan JSON schema:
+
+1. Membuat output konsisten.
+2. Memudahkan frontend menampilkan hasil.
+3. Memudahkan validasi sistem.
+4. Mengurangi output bebas yang sulit diproses.
+5. Memastikan setiap section 5C memiliki struktur yang sama.
+
+Contoh struktur output:
+
+```json
+{
+  "character": {
+    "summary": "",
+    "risk_level": "low | medium | high",
+    "findings": [],
+    "red_flags": [],
+    "recommendations": []
+  },
+  "capacity": {
+    "summary": "",
+    "risk_level": "low | medium | high",
+    "findings": [],
+    "red_flags": [],
+    "recommendations": []
+  },
+  "capital": {
+    "summary": "",
+    "risk_level": "low | medium | high",
+    "findings": [],
+    "red_flags": [],
+    "recommendations": []
+  },
+  "collateral": {
+    "summary": "",
+    "risk_level": "low | medium | high",
+    "findings": [],
+    "red_flags": [],
+    "recommendations": []
+  },
+  "condition": {
+    "summary": "",
+    "risk_level": "low | medium | high",
+    "findings": [],
+    "red_flags": [],
+    "recommendations": []
+  }
+}
+```
+
+---
+
+## 8.7 Frontend
+
+Frontend digunakan untuk menampilkan hasil analisis kepada user.
+
+Frontend harus membantu user melihat:
+
+1. Ringkasan hasil analisis.
+2. Output berdasarkan 5C.
+3. Risk level per kategori.
+4. Red flags.
+5. Supporting findings.
+6. Missing data.
+7. Rekomendasi tindak lanjut.
+8. Output mentah apabila dibutuhkan untuk debugging atau audit.
+
+---
+
+# 9. Human Review and Governance
+
+Sistem ini tidak boleh digunakan sebagai keputusan final otomatis.
+
+Prinsip governance:
+
+1. AI hanya membantu analisis awal.
+2. Credit Analyst tetap wajib melakukan review.
+3. Rekomendasi AI harus divalidasi dengan dokumen sumber.
+4. Komite Kredit tetap menjadi pihak final decision.
+5. Red flag dari AI harus ditelusuri ke evidence.
+6. Jika data tidak lengkap, sistem harus menyatakan bahwa analisis terbatas.
+7. Jika terdapat konflik antar dokumen, sistem harus menampilkan konflik tersebut, bukan memilih salah satu tanpa dasar.
+
+Recommended disclaimer:
+
+```text
+Output Credit Scoring Analysis AI bersifat sebagai alat bantu analisis dan tidak menggantikan judgement Credit Analyst, Risk Team, atau Komite Kredit. Seluruh rekomendasi wajib divalidasi terhadap dokumen sumber dan kebijakan internal sebelum digunakan sebagai dasar keputusan kredit.
+```
+
+---
+
+# 10. Risk and Control
+
+| Risk | Control |
+| :-- | :-- |
+| AI hallucination | Input/output guardrails, JSON schema, human review |
+| Data publik tidak lengkap | Tampilkan limitation dan source coverage |
+| Salah interpretasi dokumen | Wajib validasi oleh CA/Risk |
+| Output terlalu overconfident | Tambahkan confidence level dan missing evidence |
+| Data sensitif bocor | Masking, access control, secure logging |
+| Prompt/model berubah tanpa tracking | Observability melalui Langfuse |
+| Output tidak konsisten | JSON schema dan regression testing |
+| Public data stale | Tambahkan timestamp dan source freshness |
+| Keputusan otomatis tanpa review | Governance: AI hanya decision-support |
+
+---
+
+# 11. Success Criteria
+
+Sistem dianggap berhasil apabila:
+
+1. Internal data berhasil di-ingest dan dianalisis.
+2. Public data berhasil memperkaya analisis credit scoring.
+3. Output akhir konsisten dalam format 5C.
+4. JSON schema dapat digunakan oleh frontend tanpa parsing manual tambahan.
+5. Red flag utama dapat terdeteksi dan dijelaskan.
+6. Credit Analyst dapat memahami alasan di balik output AI.
+7. Output dapat ditelusuri melalui Langfuse untuk debugging dan audit.
+8. Human reviewer dapat melihat missing data, limitation, dan confidence.
+9. Sistem membantu mempercepat proses analisis tanpa menghilangkan kontrol manusia.
+
+---
+
+# 12. Ownership
+
+| Area | Owner |
+| :-- | :-- |
+| Business Requirement | Credit / Risk / CA Team |
+| Internal Data Ingestion | AI Engineering Team |
+| Public Data Ingestion | AI Engineering Team |
+| Prompt and Model Configuration | AI Engineering Team |
+| Langfuse Monitoring | Theo / Jonathan Simanta |
+| Output Validation | Credit Analyst / Risk Team |
+| Frontend Display | Frontend Engineering Team |
+| Final Credit Decision | Credit Committee / Authorized Approver |
+
+---
+
+# 13. Important Notes
+
+Phase 1 berupa ingestion internal data sudah selesai.
+
+Phase 2 sedang berfokus pada ingestion data publik untuk memperkuat credit scoring analysis, terutama dari sisi SIPP checking, group ownership, industry insight, POJK compliance, dan data publik lain yang relevan.
+
+Untuk pengecekan output atau trace di Langfuse, hubungi Theo atau Jonathan Simanta karena saat ini hanya satu orang yang dapat mengakses dokumen Langfuse.
